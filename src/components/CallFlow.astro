@@ -2,6 +2,7 @@
 // src/components/CallFlow.astro
 interface Props {
   title?: string;
+  variant?: 'full' | 'compact';
   leftNode?: string;
   leftSub?: string;
   centerNode?: string;
@@ -13,7 +14,8 @@ interface Props {
 }
 
 const {
-  title = "Live System Architecture Flow",
+  title = "System Design: The mywebapp Blueprint",
+  variant = 'full',
   leftNode = "Client / IDE",
   leftSub = "Browser or VS Code",
   centerNode = "Edge & Local Runtime",
@@ -27,57 +29,128 @@ const {
 
 <div class="flow-card">
   {title && <div class="flow-header">{title}</div>}
-  <svg viewBox="0 0 740 155" class="flow-svg" role="img" aria-label={title}>
-    <!-- Static Base Tracks -->
-    <line x1="155" y1="78" x2="275" y2="78" class="track" />
-    <line x1="445" y1="78" x2="545" y2="40" class="track" />
-    <line x1="445" y1="78" x2="545" y2="116" class="track" />
 
-    <!-- Animated Data Packets -->
-    <line x1="155" y1="78" x2="275" y2="78" class="packet blue" />
-    <line x1="445" y1="78" x2="545" y2="40" class="packet green" />
-    <line x1="445" y1="78" x2="545" y2="116" class="packet purple" />
+  {variant === 'full' ? (
+    <svg viewBox="0 0 880 265" class="flow-svg" role="img" aria-label={title}>
+      <defs>
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#38bdf8" />
+        </marker>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#34d399" />
+        </marker>
+        <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#fbbf24" />
+        </marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#c084fc" />
+        </marker>
+      </defs>
 
-    <!-- Left Node -->
-    <rect x="15" y="48" width="140" height="60" rx="12" class="node" />
-    <text x="85" y="74" class="label">{leftNode}</text>
-    <text x="85" y="92" class="sublabel">{leftSub}</text>
+      <!-- Static Base Tracks -->
+      <line x1="145" y1="132" x2="275" y2="132" class="track" />
+      <line x1="415" y1="132" x2="545" y2="132" class="track" />
+      <path d="M 705 114 C 735 114, 735 42, 765 42" class="track" fill="none" />
+      <line x1="705" y1="132" x2="765" y2="132" class="track" />
+      <path d="M 705 150 C 735 150, 735 222, 765 222" class="track" fill="none" />
 
-    <!-- Center Node -->
-    <rect x="275" y="48" width="170" height="60" rx="12" class="node accent-border" />
-    <text x="360" y="74" class="label">{centerNode}</text>
-    <text x="360" y="92" class="sublabel">{centerSub}</text>
+      <!-- Animated Packet Flows -->
+      <line x1="145" y1="132" x2="271" y2="132" class="packet blue" marker-end="url(#arrow-blue)" />
+      <line x1="415" y1="132" x2="541" y2="132" class="packet blue" marker-end="url(#arrow-blue)" />
+      <path d="M 705 114 C 735 114, 735 42, 761 42" class="packet green" fill="none" marker-end="url(#arrow-green)" marker-start="url(#arrow-green)" />
+      <line x1="705" y1="132" x2="761" y2="132" class="packet amber" marker-end="url(#arrow-amber)" />
+      <path d="M 705 150 C 735 150, 735 222, 761 222" class="packet purple" fill="none" marker-end="url(#arrow-purple)" marker-start="url(#arrow-purple)" />
 
-    <!-- Top Right Node -->
-    <rect x="545" y="12" width="180" height="54" rx="10" class="node" />
-    <text x="635" y="36" class="label">{topRightNode}</text>
-    <text x="635" y="53" class="sublabel">{topRightSub}</text>
+      <!-- Edge Labels -->
+      <rect x="153" y="106" width="114" height="18" rx="4" class="badge-bg" />
+      <text x="210" y="118" class="edge-label">HTTPS / Domain</text>
 
-    <!-- Bottom Right Node -->
-    <rect x="545" y="90" width="180" height="54" rx="10" class="node" />
-    <text x="635" y="114" class="label">{bottomRightNode}</text>
-    <text x="635" y="131" class="sublabel">{bottomRightSub}</text>
-  </svg>
+      <rect x="424" y="106" width="112" height="18" rx="4" class="badge-bg" />
+      <text x="480" y="118" class="edge-label">A &amp; CNAME DNS</text>
+
+      <text x="712" y="34" class="edge-label-side green-text">Auth &amp; Postgres</text>
+      <text x="712" y="122" class="edge-label-side amber-text">Transactional Alerts</text>
+      <text x="712" y="242" class="edge-label-side purple-text">Serverless Inference</text>
+
+      <!-- Node 1: User Browser -->
+      <rect x="15" y="102" width="130" height="60" rx="30" class="node" />
+      <text x="80" y="129" class="label">User Browser</text>
+      <text x="80" y="146" class="sublabel">Desktop / Mobile</text>
+
+      <!-- Node 2: Hostinger DNS -->
+      <rect x="275" y="102" width="140" height="60" rx="10" class="node" />
+      <text x="345" y="129" class="label">Hostinger DNS</text>
+      <text x="345" y="146" class="sublabel">Custom Domain Zone</text>
+
+      <!-- Node 3: Vercel Edge Hosting -->
+      <rect x="545" y="100" width="160" height="64" rx="12" class="node accent-border" />
+      <text x="625" y="128" class="label">Vercel Edge Hosting</text>
+      <text x="625" y="146" class="sublabel">UI + /api Serverless</text>
+
+      <!-- Node 4: Supabase Free Tier -->
+      <rect x="765" y="14" width="105" height="56" rx="10" class="node" />
+      <text x="817" y="39" class="label">Supabase</text>
+      <text x="817" y="55" class="sublabel">Auth + Postgres</text>
+
+      <!-- Node 5: Custom Mailbox + Resend -->
+      <rect x="765" y="104" width="105" height="56" rx="10" class="node" />
+      <text x="817" y="129" class="label">Email Lane</text>
+      <text x="817" y="145" class="sublabel">Mailbox + Resend</text>
+
+      <!-- Node 6: Free LLM API -->
+      <rect x="765" y="194" width="105" height="56" rx="10" class="node" />
+      <text x="817" y="219" class="label">Free LLM API</text>
+      <text x="817" y="235" class="sublabel">Groq / Gemini</text>
+    </svg>
+  ) : (
+    <svg viewBox="0 0 740 155" class="flow-svg" role="img" aria-label={title}>
+      <line x1="155" y1="78" x2="275" y2="78" class="track" />
+      <line x1="445" y1="78" x2="545" y2="40" class="track" />
+      <line x1="445" y1="78" x2="545" y2="116" class="track" />
+
+      <line x1="155" y1="78" x2="275" y2="78" class="packet blue" />
+      <line x1="445" y1="78" x2="545" y2="40" class="packet green" />
+      <line x1="445" y1="78" x2="545" y2="116" class="packet purple" />
+
+      <rect x="15" y="48" width="140" height="60" rx="12" class="node" />
+      <text x="85" y="74" class="label">{leftNode}</text>
+      <text x="85" y="92" class="sublabel">{leftSub}</text>
+
+      <rect x="275" y="48" width="170" height="60" rx="12" class="node accent-border" />
+      <text x="360" y="74" class="label">{centerNode}</text>
+      <text x="360" y="92" class="sublabel">{centerSub}</text>
+
+      <rect x="545" y="12" width="180" height="54" rx="10" class="node" />
+      <text x="635" y="36" class="label">{topRightNode}</text>
+      <text x="635" y="53" class="sublabel">{topRightSub}</text>
+
+      <rect x="545" y="90" width="180" height="54" rx="10" class="node" />
+      <text x="635" y="114" class="label">{bottomRightNode}</text>
+      <text x="635" y="131" class="sublabel">{bottomRightSub}</text>
+    </svg>
+  )}
 </div>
 
 <style>
   .flow-card {
     margin: 1.75rem 0;
-    padding: 1rem 1.25rem;
+    padding: 1.1rem 1.25rem;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.75rem;
     background: var(--sl-color-gray-6);
+    overflow-x: auto;
   }
   .flow-header {
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--sl-color-gray-2);
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.65rem;
   }
   .flow-svg {
     width: 100%;
+    min-width: 640px;
     height: auto;
     display: block;
   }
@@ -90,35 +163,58 @@ const {
     stroke: var(--sl-color-text-accent);
     stroke-width: 2;
   }
+  .badge-bg {
+    fill: var(--sl-color-bg);
+    stroke: var(--sl-color-gray-5);
+    stroke-width: 1;
+  }
   .label {
     fill: var(--sl-color-text);
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 700;
     text-anchor: middle;
     font-family: system-ui, -apple-system, sans-serif;
   }
   .sublabel {
     fill: var(--sl-color-gray-2);
-    font-size: 10.5px;
+    font-size: 10px;
     text-anchor: middle;
     font-family: system-ui, -apple-system, sans-serif;
   }
+  .edge-label {
+    fill: var(--sl-color-gray-2);
+    font-size: 9.5px;
+    font-weight: 600;
+    text-anchor: middle;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .edge-label-side {
+    font-size: 9.5px;
+    font-weight: 600;
+    text-anchor: end;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .green-text { fill: #10b981; }
+  .amber-text { fill: #f59e0b; }
+  .purple-text { fill: #a855f7; }
+
   .track {
     stroke: var(--sl-color-gray-5);
     stroke-width: 2;
   }
   .packet {
-    stroke-width: 2.5;
-    stroke-dasharray: 7 11;
+    stroke-width: 2.25;
+    stroke-dasharray: 6 10;
     animation: packetFlow 1.1s linear infinite;
   }
   .blue { stroke: #38bdf8; }
   .green { stroke: #34d399; }
+  .amber { stroke: #fbbf24; }
   .purple { stroke: #c084fc; }
 
   @keyframes packetFlow {
     to {
-      stroke-dashoffset: -18;
+      stroke-dashoffset: -16;
     }
   }
 </style>
