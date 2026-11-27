@@ -1,0 +1,54 @@
+---
+title: "Zero-Budget Web Engineering: Building mywebapp from Scratch with Free AI"
+description: "How to start building your first real web application without spending a rupee, picking the right free-tier tools, and using AI as your pair programmer."
+nav_order: 1
+---
+
+import CallFlow from '../../../components/CallFlow.astro';
+
+*By **Manjunath Islampure** • Engineer by Trade • Leader by Choice*
+
+A comprehensive guide to launching a zero-budget web application using free-tier tools (Vercel, Supabase, Groq/Gemini) and AI-assisted development.
+
+<CallFlow
+  title="mywebapp End-to-End Free-Tier Architecture"
+  leftNode="User Browser"
+  leftSub="Hostinger Custom DNS"
+  centerNode="Vercel Edge Hosting"
+  centerSub="Static UI + Serverless /api"
+  topRightNode="Supabase Free Tier"
+  topRightSub="Auth + Postgres DB"
+  bottomRightNode="AI & Email Services"
+  bottomRightSub="Groq / Gemini + Resend"
+/>
+
+## 📊 Freeware & Cloud Stack Trade-Off Matrix
+
+| Layer | Tool Choice | What You Get Free | The Hidden Trade-Off |
+| :--- | :--- | :--- | :--- |
+| **Frontend Hosting** | **Vercel (Hobby)** | 100 GB bandwidth, auto-SSL, Git deploys | Strictly non-commercial; pauses features if you exceed limits |
+| **Auth & Database** | **Supabase (Free)** | 500 MB Postgres DB, 50,000 monthly active users | **Pauses after 7 days** of zero database activity |
+| **AI Coding & Runtime** | **Google AI Studio / Groq** | Generous free requests per minute | Rate-limited under heavy bursts; avoid sending sensitive PII |
+| **Code Editor** | **VS Code + Continue** | 100% open-source local IDE + AI sidebar | You bring your own free API key (takes 2 minutes) |
+
+## 🛠 Step 1: Setting Up Your AI Pair Programmer
+
+1. **Install Node.js (LTS) & VS Code:** Set up the standard LTS installer for Node.js and your local IDE.
+2. **Grab a Free AI API Key:** Generate a key via [Google AI Studio](https://google.com) or [Groq Console](https://groq.com).
+3. **Wire It Into VS Code:** Install the **Continue** extension and plug in your API key for natural language coding support.
+4. **Scaffold `mywebapp`:** Initialize your project via terminal:
+
+```bash title="Terminal"
+npm create vite@latest mywebapp -- --template react
+cd mywebapp
+npm install
+npm run dev
+```
+
+:::tip[Checkpoint Before Moving to Part 2]
+- [x] Node.js (LTS) and VS Code installed locally
+- [x] Free API key from Google AI Studio or Groq wired into Continue
+- [x] `mywebapp` running cleanly at `http://localhost:5173`
+
+**Next Step:** Proceed to **Part 2: Zero-Cost Auth & Postgres with Supabase →**
+:::

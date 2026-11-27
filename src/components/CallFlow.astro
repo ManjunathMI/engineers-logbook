@@ -1,0 +1,124 @@
+---
+// src/components/CallFlow.astro
+interface Props {
+  title?: string;
+  leftNode?: string;
+  leftSub?: string;
+  centerNode?: string;
+  centerSub?: string;
+  topRightNode?: string;
+  topRightSub?: string;
+  bottomRightNode?: string;
+  bottomRightSub?: string;
+}
+
+const {
+  title = "Live System Architecture Flow",
+  leftNode = "Client / IDE",
+  leftSub = "Browser or VS Code",
+  centerNode = "Edge & Local Runtime",
+  centerSub = "Vercel / oMLX Server",
+  topRightNode = "Data & Auth Layer",
+  topRightSub = "Supabase Postgres",
+  bottomRightNode = "AI Inference Layer",
+  bottomRightSub = "Groq / Gemini / Qwen",
+} = Astro.props;
+---
+
+<div class="flow-card">
+  {title && <div class="flow-header">{title}</div>}
+  <svg viewBox="0 0 740 155" class="flow-svg" role="img" aria-label={title}>
+    <!-- Static Base Tracks -->
+    <line x1="155" y1="78" x2="275" y2="78" class="track" />
+    <line x1="445" y1="78" x2="545" y2="40" class="track" />
+    <line x1="445" y1="78" x2="545" y2="116" class="track" />
+
+    <!-- Animated Data Packets -->
+    <line x1="155" y1="78" x2="275" y2="78" class="packet blue" />
+    <line x1="445" y1="78" x2="545" y2="40" class="packet green" />
+    <line x1="445" y1="78" x2="545" y2="116" class="packet purple" />
+
+    <!-- Left Node -->
+    <rect x="15" y="48" width="140" height="60" rx="12" class="node" />
+    <text x="85" y="74" class="label">{leftNode}</text>
+    <text x="85" y="92" class="sublabel">{leftSub}</text>
+
+    <!-- Center Node -->
+    <rect x="275" y="48" width="170" height="60" rx="12" class="node accent-border" />
+    <text x="360" y="74" class="label">{centerNode}</text>
+    <text x="360" y="92" class="sublabel">{centerSub}</text>
+
+    <!-- Top Right Node -->
+    <rect x="545" y="12" width="180" height="54" rx="10" class="node" />
+    <text x="635" y="36" class="label">{topRightNode}</text>
+    <text x="635" y="53" class="sublabel">{topRightSub}</text>
+
+    <!-- Bottom Right Node -->
+    <rect x="545" y="90" width="180" height="54" rx="10" class="node" />
+    <text x="635" y="114" class="label">{bottomRightNode}</text>
+    <text x="635" y="131" class="sublabel">{bottomRightSub}</text>
+  </svg>
+</div>
+
+<style>
+  .flow-card {
+    margin: 1.75rem 0;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    background: var(--sl-color-gray-6);
+  }
+  .flow-header {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--sl-color-gray-2);
+    margin-bottom: 0.5rem;
+  }
+  .flow-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .node {
+    fill: var(--sl-color-bg);
+    stroke: var(--sl-color-gray-4);
+    stroke-width: 1.5;
+  }
+  .accent-border {
+    stroke: var(--sl-color-text-accent);
+    stroke-width: 2;
+  }
+  .label {
+    fill: var(--sl-color-text);
+    font-size: 12.5px;
+    font-weight: 700;
+    text-anchor: middle;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .sublabel {
+    fill: var(--sl-color-gray-2);
+    font-size: 10.5px;
+    text-anchor: middle;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .track {
+    stroke: var(--sl-color-gray-5);
+    stroke-width: 2;
+  }
+  .packet {
+    stroke-width: 2.5;
+    stroke-dasharray: 7 11;
+    animation: packetFlow 1.1s linear infinite;
+  }
+  .blue { stroke: #38bdf8; }
+  .green { stroke: #34d399; }
+  .purple { stroke: #c084fc; }
+
+  @keyframes packetFlow {
+    to {
+      stroke-dashoffset: -18;
+    }
+  }
+</style>

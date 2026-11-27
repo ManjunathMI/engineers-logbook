@@ -1,7 +1,7 @@
 ---
 title: "Shipping to Production: Connecting a Hostinger Domain to Vercel"
 description: "An honest look at 'free domain' offers on Hostinger, registrar trade-offs, and the exact DNS records needed to point your domain to Vercel."
-nav_order: 3
+nav_order: 2
 ---
 
 *By **Manjunath Islampure** • Engineer by Trade • Leader by Choice*
