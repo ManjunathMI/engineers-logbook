@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import sitemap from '@astrojs/sitemap'; 
+import mermaid from 'astro-mermaid';
 
 export default defineConfig({
   // Crucial for GitHub Pages assets mapping
@@ -8,6 +9,9 @@ export default defineConfig({
   site: 'https://manjunathmi.github.io',  
   
   integrations: [
+    mermaid({
+      autoTheme: true,
+    }),
     starlight({
       // Optimized for personal name search indexing
       title: "The Engineer's Logbook",
@@ -63,6 +67,16 @@ export default defineConfig({
             { label: 'The Zero-Budget SEO Blueprint', link: 'web-eng/zero-budget-traffic' },
             { label: 'Technical SEO Best Practices', link: 'web-eng/seo-best-practices' },
             { label: 'Git & Deployment Glitches', link: 'web-eng/git-deployment-glitches' },
+          ],
+        },
+        {
+          label: '🚀 Zero-to-One Web App',
+          items: [
+            { label: 'Building mywebapp from Scratch with Free AI', link: 'zero-to-one/zero-to-one-foundations' },
+            { label: 'Zero-Cost Auth & Postgres with Supabase', link: 'zero-to-one/zero-cost-auth' },
+            { label: 'Custom Domains, Hostinger Trade-Offs & Vercel Deployment', link: 'zero-to-one/custom-domain' },
+            { label: 'Setting Up a Branded Mailbox & Automated App Emails', link: 'zero-to-one/custom-mailbox' },
+            { label: 'Wiring Free AI Tools Directly Into mywebapp', link: 'zero-to-one/free-ai-capabilities' },
           ],
         },
       ],
