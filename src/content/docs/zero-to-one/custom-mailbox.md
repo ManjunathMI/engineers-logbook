@@ -14,45 +14,57 @@ Keep those lanes separate. A branded mailbox handles human replies; a transactio
 
 ```mermaid
 flowchart TD
-    Domain[mywebapp.com DNS] -->|MX records| Inbox[Human mailbox: support@mywebapp.com]
+    Domain[Hostinger DNS for yourdomain.com] -->|Hostinger MX records| Inbox[Hostinger Email: support@yourdomain.com]
     Domain -->|SPF and DKIM records| Resend[Resend sender verification]
-    App[React app] -->|POST /api/send-email| Function[Vercel serverless function]
+    App[Next.js React app] -->|POST /api/send-email| Function[Next.js Route Handler on Vercel]
     Function -->|API key kept server-side| Resend
-    Resend -->|Transactional message| Customer[Customer inbox]
+    Resend -->|no-reply@yourdomain.com via SPF and DKIM| Customer[Customer inbox]
     Customer -->|Reply| Inbox
 ```
 
 ## Step 1: Set up a support inbox
 
-Choose a mailbox provider, create `support@mywebapp.com`, and copy the exact MX records from that provider's setup page into your registrar's DNS zone. The values vary by provider and region, so do not copy a generic MX target from an unrelated tutorial. If the provider supplies an SPF record, merge it carefully with any existing SPF record; a domain should not publish multiple independent SPF policies.
+Use **Hostinger Email** for human replies: create `support@yourdomain.com` and copy the exact Hostinger MX records from its email setup page into your Hostinger DNS zone. The values vary by provider and region, so do not copy a generic MX target from an unrelated tutorial. If the provider supplies an SPF record, merge it carefully with any existing SPF record; a domain should not publish multiple independent SPF policies.
 
 ## Step 2: Verify a sender with Resend
 
-1. Add your domain in Resend and publish the SPF and DKIM records Resend provides.
+1. Use **Resend** for automated transactional emails from `no-reply@yourdomain.com`; add your domain in Resend and publish its SPF and DKIM records in Hostinger DNS.
 2. Wait until Resend marks the domain verified.
 3. Create an API key and save it in Vercel as `RESEND_API_KEY` for the relevant deployment environments.
 4. Deploy or redeploy the project after setting the secret.
 
-Never expose the Resend key to browser JavaScript. Create `api/send-email.js` at the repository root:
+Never expose the Resend key to browser JavaScript. Create `app/api/send-email/route.ts`:
 
-```javascript
-export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+```ts
+import { NextResponse } from 'next/server';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Request body must be valid JSON.' }, { status: 400 });
   }
 
-  const { email, name } = req.body ?? {};
+  if (!isRecord(body)) {
+    return NextResponse.json({ error: 'A JSON object is required.' }, { status: 400 });
+  }
+
+  const { email, name } = body;
   const normalizedEmail = typeof email === 'string' ? email.trim() : '';
   const safeName = typeof name === 'string' ? name.trim().slice(0, 100) : '';
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-    return res.status(400).json({ error: 'A valid email address is required.' });
+    return NextResponse.json({ error: 'A valid email address is required.' }, { status: 400 });
   }
 
   if (!process.env.RESEND_API_KEY) {
     console.error('RESEND_API_KEY is not configured.');
-    return res.status(500).json({ error: 'Email service is not configured.' });
+    return NextResponse.json({ error: 'Email service is not configured.' }, { status: 500 });
   }
 
   try {
@@ -63,23 +75,34 @@ export default async function handler(req, res) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'mywebapp <no-reply@mywebapp.com>',
+        from: 'mywebapp <no-reply@yourdomain.com>',
         to: [normalizedEmail],
         subject: 'Welcome to mywebapp',
         text: `Hello${safeName ? ` ${safeName}` : ''}, your mywebapp account is ready.`,
       }),
     });
 
-    const result = await response.json();
+    const result: unknown = await response.json();
     if (!response.ok) {
       console.error('Resend request failed:', result);
-      return res.status(502).json({ error: 'The email provider could not accept the message.' });
+      return NextResponse.json(
+        { error: 'The email provider could not accept the message.' },
+        { status: 502 },
+      );
     }
 
-    return res.status(200).json({ id: result.id });
+    if (!isRecord(result) || typeof result.id !== 'string') {
+      console.error('Resend returned no email ID:', result);
+      return NextResponse.json({ error: 'The email provider returned an invalid response.' }, { status: 502 });
+    }
+
+    return NextResponse.json({ id: result.id });
   } catch (error) {
     console.error('Email dispatch failed:', error);
-    return res.status(502).json({ error: 'Email service is temporarily unavailable.' });
+    return NextResponse.json(
+      { error: 'Email service is temporarily unavailable.' },
+      { status: 502 },
+    );
   }
 }
 ```
@@ -88,33 +111,58 @@ The function validates input and uses plain text so user-supplied names cannot i
 
 ## Step 3: Trigger the function from the frontend
 
-Create `src/lib/email.js`:
+Create `lib/email.ts`:
 
-```javascript
-export async function sendWelcomeEmail({ email, name }) {
+```ts
+interface SendWelcomeEmailResponse {
+  id: string;
+}
+
+export async function sendWelcomeEmail({
+  email,
+  name,
+}: {
+  email: string;
+  name?: string;
+}): Promise<SendWelcomeEmailResponse> {
   const response = await fetch('/api/send-email', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, name }),
   });
 
-  const result = await response.json();
+  const result: unknown = await response.json();
   if (!response.ok) {
-    throw new Error(result.error || 'Unable to send the welcome email.');
+    const errorMessage =
+      typeof result === 'object' && result !== null && 'error' in result &&
+      typeof result.error === 'string'
+        ? result.error
+        : 'Unable to send the welcome email.';
+    throw new Error(errorMessage);
   }
-  return result;
+
+  if (
+    typeof result !== 'object' ||
+    result === null ||
+    !('id' in result) ||
+    typeof result.id !== 'string'
+  ) {
+    throw new Error('The email service returned an invalid response.');
+  }
+
+  return { id: result.id };
 }
 ```
 
 After a successful sign-up, call it from your UI and show a useful error if delivery fails. Do not make account creation depend on email delivery:
 
-```javascript
-import { sendWelcomeEmail } from './lib/email';
+```ts
+import { sendWelcomeEmail } from '../lib/email';
 
-async function afterSuccessfulSignUp(email, name) {
+async function afterSuccessfulSignUp(email: string, name?: string): Promise<void> {
   try {
     await sendWelcomeEmail({ email, name });
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Welcome email could not be sent:', error);
     // Keep the account; show a retry or support message in the UI.
   }

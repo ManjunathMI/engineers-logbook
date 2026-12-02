@@ -16,46 +16,49 @@ The goal is not to make every dependency free forever. Free tiers change, carry 
 
 | Concern | Starting choice | Why it fits | Trade-off to plan for |
 | --- | --- | --- | --- |
-| UI and local development | Vite + React | Fast feedback and a small client app | You own the frontend behavior and accessibility |
-| Hosting and API routes | Vercel | Git-based deploys and serverless functions | Limits and commercial terms vary by plan |
+| UI and local development | Next.js (App Router) + React + TypeScript | Typed components, routing, and server/client rendering in one framework | You need to understand which code runs on the server and which runs in the browser |
+| Hosting and API routes | Vercel | Git-based deploys and Next.js route handlers | Limits and commercial terms vary by plan |
+| Domain, DNS, and mailbox | Hostinger (Domain DNS & Mailbox) | Domain registration, DNS records, and a branded human-reply inbox | Renewal prices and DNS propagation need monitoring |
 | Authentication and data | Supabase Auth + PostgreSQL | Managed identity and relational data with RLS | Free projects may pause; review current limits |
 | Transactional email | Resend | Simple API for server-side delivery | Domain authentication and abuse controls are required |
-| AI inference | Groq or another compatible provider | A backend can swap models behind one interface | Quotas, model availability, and data policies vary |
+| AI inference | Google Gemini API (Free Tier) | A server-side route handler can call Gemini without exposing its key | Quotas, model availability, and data policies vary |
 
 ```mermaid
 flowchart LR
-    Browser[Browser: React app] -->|HTTPS| Vercel[Vercel: static UI and API routes]
+    Browser[Browser: Next.js + React UI] -->|HTTPS| Vercel[Vercel: Next.js App Router and route handlers]
+    Browser -->|DNS lookup| Hostinger[Hostinger: domain DNS and branded mailbox]
+    Hostinger -. resolves hostname to .-> Vercel
     Vercel -->|Auth and RLS-protected queries| Supabase[Supabase Auth and PostgreSQL]
     Vercel -->|Server-side API key| Email[Resend email API]
-    Vercel -->|Server-side API key| AI[Groq or another LLM provider]
+    Vercel -->|Server-side API key| AI[Google Gemini API (Free Tier)]
     User[Builder] -->|Git push| Vercel
 ```
 
 ## Step 1: Prepare a reliable local environment
 
-Install the current Node.js LTS release and VS Code. Then scaffold a Vite React app:
+Install the current Node.js LTS release and VS Code. Then scaffold a Next.js App Router application with TypeScript:
 
 ```bash
-npm create vite@latest mywebapp -- --template react
-cd mywebapp
-npm install
-npm run dev
+npx create-next-app@latest mywebapp --typescript --eslint --tailwind --app --src-dir=false
+cd mywebapp && npm run dev
 ```
 
-Vite prints a local URL, usually `http://localhost:5173`. Keep that terminal running while you work. Before adding a database, email provider, or AI service, verify that the empty starter app loads.
+The app runs locally at `http://localhost:3000`. Keep that terminal running while you work. Before adding a database, email provider, or AI service, verify that the empty starter app loads.
 
-## Step 2: Verify the React baseline
+## Step 2: Verify the Next.js + React baseline
 
-Replace `src/App.jsx` with this complete component. It proves that React renders, accepts input, and updates state before any external dependency is introduced:
+Replace `app/page.tsx` with this complete Client Component. It proves that React renders, accepts input, and updates state before any external dependency is introduced:
 
-```jsx
-import { useState } from 'react';
+```tsx
+'use client';
+
+import { useState, type FormEvent } from 'react';
 
 export default function App() {
   const [name, setName] = useState('');
   const [submittedName, setSubmittedName] = useState('');
 
-  function handleSubmit(event) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmittedName(name.trim());
   }
@@ -63,7 +66,7 @@ export default function App() {
   return (
     <main>
       <h1>mywebapp</h1>
-      <p>Your local Vite + React baseline is running.</p>
+      <p>Your local Next.js + React baseline is running.</p>
       <form onSubmit={handleSubmit}>
         <label htmlFor="name">Your name</label>
         <input
@@ -86,15 +89,17 @@ If the page updates when you submit the form, your local baseline is sound. Keep
 
 An editor assistant can remove syntax friction, but it does not know your product constraints unless you provide them. Give it a specific task and ask it to return a whole file when the change crosses multiple sections.
 
+For coding assistance, use the tool that fits the task: GitHub Copilot, OpenAI ChatGPT, Google Gemini, or local LLMs running through Apple MLX / oMLX.
+
 1. Use an editor or model provider whose privacy and data-retention terms you understand.
 2. Never paste passwords, private API keys, production customer data, or sensitive source code into a prompt.
 3. State the framework and version, desired behavior, relevant file, and acceptance criteria.
 4. Review the diff, run the app, and test the behavior yourself.
 
-For example: “Using React and Vite, update `src/App.jsx` to add an accessible sign-in form. Keep this component self-contained, show validation errors, and return the complete file. Do not add dependencies.”
+For example: “Using Next.js App Router, React, and TypeScript, update `app/page.tsx` to add an accessible sign-in form. Keep this component self-contained, show validation errors, and return the complete file. Do not add dependencies.”
 
 :::tip[Checkpoint]
-- [ ] `mywebapp` starts locally with `npm run dev`.
+- [ ] `mywebapp` starts locally with `npm run dev` at `http://localhost:3000`.
 - [ ] The starter screen accepts a name and shows a greeting.
 - [ ] You understand which parts of the stack own identity, data, hosting, email, and AI.
 - [ ] No secrets or customer data were added to source control or AI prompts.

@@ -14,7 +14,7 @@ For `mywebapp`, let a managed identity service handle passwords and sessions, an
 
 ```mermaid
 sequenceDiagram
-    participant U as User and React app
+    participant U as User and Next.js Client Component
     participant A as Supabase Auth
     participant D as PostgreSQL with RLS
     U->>A: Sign up or sign in with email and password
@@ -37,26 +37,24 @@ npm install @supabase/supabase-js
 Add a local `.env.local` file (and exclude it from Git):
 
 ```dotenv
-VITE_SUPABASE_URL=https://your-project-id.supabase.co
-VITE_SUPABASE_ANON_KEY=your-supabase-publishable-or-anon-key
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-publishable-or-anon-key
 ```
 
-Create `src/lib/supabaseClient.js`:
+`NEXT_PUBLIC_` variables are included in browser code, so use only the Supabase publishable/anon key here. `SUPABASE_SERVICE_ROLE_KEY` bypasses RLS and must remain server-only; never add it to a `NEXT_PUBLIC_` variable or client component.
 
-```javascript
+Create `lib/supabaseClient.ts`:
+
+```ts
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local');
-}
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 ```
 
-Vite exposes variables prefixed with `VITE_` in the browser bundle. These values are public configuration, not secrets. Keep privileged keys server-side.
+Next.js exposes variables prefixed with `NEXT_PUBLIC_` in browser code. These values are public configuration, not secrets. Keep privileged keys server-side.
 
 ## Step 2: Create the table and enforce ownership
 
@@ -98,18 +96,35 @@ The insert policy verifies the ownership value, and the column default supplies 
 
 ## Step 3: Run the complete auth and CRUD example
 
-Replace `src/App.jsx` with the following. It supports sign-up, sign-in, session changes, listing notes, adding, updating, deleting, and signing out. Supabase may require email confirmation; in that case, the user will not have an active session until they follow the confirmation link.
+Replace `app/page.tsx` with the following Client Component. It supports sign-up, sign-in, session changes, listing notes, adding, updating, deleting, and signing out. Supabase may require email confirmation; in that case, the user will not have an active session until they follow the confirmation link.
 
-```jsx
-import { useEffect, useState } from 'react';
-import { supabase } from './lib/supabaseClient';
+```tsx
+'use client';
 
-export default function App() {
-  const [session, setSession] = useState(null);
+import { useEffect, useState, type FormEvent } from 'react';
+import { supabase } from '../lib/supabaseClient';
+
+interface Note {
+  id: number;
+  content: string;
+  created_at: string;
+}
+
+interface Session {
+  user: {
+    id: string;
+    email?: string | null;
+  };
+}
+
+type AuthAction = 'signup' | 'signin';
+
+export default function Page() {
+  const [session, setSession] = useState<Session | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [noteText, setNoteText] = useState('');
-  const [notes, setNotes] = useState([]);
+  const [notes, setNotes] = useState<Note[]>([]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -141,14 +156,14 @@ export default function App() {
       setNotes([]);
       return;
     }
-    loadNotes();
+    void loadNotes(session);
   }, [session]);
 
-  async function loadNotes() {
+  async function loadNotes(currentSession: Session) {
     const { data, error } = await supabase
       .from('notes')
       .select('id, content, created_at')
-      .eq('user_id', session.user.id)
+      .eq('user_id', currentSession.user.id)
       .order('created_at', { ascending: false });
     if (error) {
       setMessage(error.message);
@@ -157,8 +172,7 @@ export default function App() {
     setNotes(data);
   }
 
-  async function handleAuth(event, action) {
-    event.preventDefault();
+  async function handleAuth(action: AuthAction) {
     setBusy(true);
     setMessage('');
     try {
@@ -169,14 +183,14 @@ export default function App() {
       if (action === 'signup' && !result.data.session) {
         setMessage('Check your email to confirm your account, then sign in.');
       }
-    } catch (error) {
-      setMessage(error.message);
+    } catch (error: unknown) {
+      setMessage(error instanceof Error ? error.message : 'Authentication failed.');
     } finally {
       setBusy(false);
     }
   }
 
-  async function addNote(event) {
+  async function addNote(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const content = noteText.trim();
     if (!content || !session) return;
@@ -191,12 +205,13 @@ export default function App() {
       setMessage(error.message);
     } else {
       setNoteText('');
-      await loadNotes();
+      await loadNotes(session);
     }
     setBusy(false);
   }
 
-  async function updateNote(note) {
+  async function updateNote(note: Note) {
+    if (!session) return;
     const content = window.prompt('Edit your note', note.content);
     if (content === null) return;
     const trimmedContent = content.trim();
@@ -211,17 +226,18 @@ export default function App() {
       .eq('id', note.id)
       .eq('user_id', session.user.id);
     if (error) setMessage(error.message);
-    else await loadNotes();
+    else await loadNotes(session);
   }
 
-  async function deleteNote(noteId) {
+  async function deleteNote(noteId: number) {
+    if (!session) return;
     const { error } = await supabase
       .from('notes')
       .delete()
       .eq('id', noteId)
       .eq('user_id', session.user.id);
     if (error) setMessage(error.message);
-    else await loadNotes();
+    else await loadNotes(session);
   }
 
   async function signOut() {
@@ -234,7 +250,10 @@ export default function App() {
       <main>
         <h1>mywebapp</h1>
         <p>Sign in to manage your private notes.</p>
-        <form onSubmit={(event) => handleAuth(event, 'signin')}>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          void handleAuth('signin');
+        }}>
           <label htmlFor="email">Email</label>
           <input id="email" type="email" autoComplete="email" value={email}
             onChange={(event) => setEmail(event.target.value)} required />
@@ -243,8 +262,9 @@ export default function App() {
             value={password} onChange={(event) => setPassword(event.target.value)}
             minLength={8} required />
           <button type="submit" disabled={busy}>Sign in</button>
-          <button type="button" disabled={busy}
-            onClick={(event) => handleAuth(event, 'signup')}>Create account</button>
+          <button type="button" disabled={busy} onClick={() => void handleAuth('signup')}>
+            Create account
+          </button>
         </form>
         {message && <p role="status">{message}</p>}
       </main>
@@ -254,7 +274,7 @@ export default function App() {
   return (
     <main>
       <h1>Your notes</h1>
-      <p>Signed in as {session.user.email}</p>
+      <p>Signed in as {session.user.email ?? 'your account'}</p>
       <button type="button" onClick={signOut}>Sign out</button>
       <form onSubmit={addNote}>
         <label htmlFor="note">New note</label>

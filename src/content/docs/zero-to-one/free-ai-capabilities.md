@@ -1,12 +1,12 @@
 ---
 title: "Embedding Free AI Capabilities Into mywebapp Without Leaking Keys"
-description: "How to connect zero-cost LLM APIs like Groq and Google Gemini into your live web application securely using Vercel serverless functions."
+description: "How to connect the Google Gemini API Free Tier into your live web application securely using Next.js Route Handlers on Vercel."
 nav_order: 5
 ---
 
 *By **Manjunath Islampure** • Engineer by Trade • Leader by Choice • AI Learner by Curiosity*
 
-I have reviewed frontend bundles where a provider secret was treated as private simply because the variable name looked internal. In a Vite app, any `VITE_` variable is intentionally available to browser code; a user can inspect the bundle, copy the key, and spend the quota. A deployment is not a security boundary around a browser.
+I have reviewed frontend bundles where a provider secret was treated as private simply because the variable name looked internal. In a Next.js app, any `NEXT_PUBLIC_` variable is intentionally available to browser code; a user can inspect the bundle, copy the key, and spend the quota. A deployment is not a security boundary around a browser.
 
 The safe shape is a small server-side endpoint between `mywebapp` and the model provider. It keeps the key off the client, constrains input and output, and gives you one place to add authentication, quotas, monitoring, and model changes.
 
@@ -15,12 +15,12 @@ The safe shape is a small server-side endpoint between `mywebapp` and the model 
 ```mermaid
 sequenceDiagram
     participant UI as mywebapp React UI
-    participant API as Vercel function /api/ai
-    participant LLM as Groq chat completions API
+    participant API as Next.js Route Handler /api/ai
+    participant LLM as Google Gemini API (Free Tier)
     UI->>API: POST { prompt }
     API->>API: Validate input and enforce server-side controls
-    API->>LLM: Send prompt with server-only API key
-    LLM-->>API: Chat completion JSON
+    API->>LLM: Send prompt with server-only GEMINI_API_KEY
+    LLM-->>API: Generated content JSON
     API-->>UI: { answer }
 ```
 
@@ -28,71 +28,100 @@ Choose a provider and model after checking its current free-tier quotas, model a
 
 ## Step 1: Configure a server-only key
 
-Create a Groq API key and add it in **Vercel → Project → Settings → Environment Variables** as `AI_API_KEY`. Do not prefix it with `VITE_`. For local serverless testing, keep the key in an ignored local environment file; never commit it.
+Create a Google Gemini API key and add it in **Vercel → Project → Settings → Environment Variables** as `GEMINI_API_KEY`. Keep it server-only; never prefix it with `NEXT_PUBLIC_`. For local testing, keep the key in an ignored local environment file; never commit it.
 
 ```dotenv
-AI_API_KEY=your-groq-api-key
+GEMINI_API_KEY=your-gemini-api-key
 ```
 
-## Step 2: Create the Vercel function
+## Step 2: Create the Next.js Route Handler
 
-Create `api/ai.js` at the project root:
+Create `app/api/ai/route.ts`:
 
-```javascript
-export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Method not allowed' });
+```ts
+import { NextResponse } from 'next/server';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+interface GeminiResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{
+        text?: string;
+      }>;
+    };
+  }>;
+}
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Request body must be valid JSON.' }, { status: 400 });
   }
 
-  const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
+  if (!isRecord(body)) {
+    return NextResponse.json({ error: 'A JSON object is required.' }, { status: 400 });
+  }
+
+  const promptValue = body.prompt;
+  const prompt = typeof promptValue === 'string' ? promptValue.trim() : '';
   if (prompt.length === 0 || prompt.length > 2000) {
-    return res.status(400).json({ error: 'Prompt must be between 1 and 2000 characters.' });
+    return NextResponse.json(
+      { error: 'Prompt must be between 1 and 2000 characters.' },
+      { status: 400 },
+    );
   }
 
-  const apiKey = process.env.AI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    console.error('AI_API_KEY is not configured.');
-    return res.status(500).json({ error: 'AI service is not configured.' });
+    console.error('GEMINI_API_KEY is not configured.');
+    return NextResponse.json({ error: 'AI service is not configured.' }, { status: 500 });
   }
 
   try {
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 512 },
+        }),
       },
-      body: JSON.stringify({
-        model: 'llama-3.3-70b-versatile',
-        messages: [
-          {
-            role: 'system',
-            content: 'You are a concise, practical assistant inside mywebapp.',
-          },
-          { role: 'user', content: prompt },
-        ],
-        temperature: 0.4,
-        max_tokens: 512,
-      }),
-    });
+    );
 
-    const data = await response.json();
+    const data = (await response.json()) as GeminiResponse;
     if (!response.ok) {
-      console.error('Groq request failed:', data);
-      return res.status(502).json({ error: 'The AI provider could not complete the request.' });
+      console.error('Gemini request failed:', data);
+      return NextResponse.json(
+        { error: 'The AI provider could not complete the request.' },
+        { status: 502 },
+      );
     }
 
-    const answer = data.choices?.[0]?.message?.content;
+    const answer = data.candidates?.[0]?.content?.parts?.[0]?.text;
     if (typeof answer !== 'string' || answer.length === 0) {
-      console.error('Groq returned no completion content.');
-      return res.status(502).json({ error: 'The AI provider returned an empty response.' });
+      console.error('Gemini returned no generated content.');
+      return NextResponse.json(
+        { error: 'The AI provider returned an empty response.' },
+        { status: 502 },
+      );
     }
 
-    return res.status(200).json({ answer });
-  } catch (error) {
+    return NextResponse.json({ answer });
+  } catch (error: unknown) {
     console.error('AI request failed:', error);
-    return res.status(502).json({ error: 'AI service is temporarily unavailable.' });
+    return NextResponse.json(
+      { error: 'AI service is temporarily unavailable.' },
+      { status: 502 },
+    );
   }
 }
 ```
@@ -101,18 +130,20 @@ This handler sets a length and output-token limit, but a public endpoint still n
 
 ## Step 3: Add the React assistant
 
-Create `src/components/AiAssistant.jsx`:
+Create `components/AiAssistant.tsx`:
 
-```jsx
-import { useState } from 'react';
+```tsx
+'use client';
+
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 
 export default function AiAssistant() {
-  const [prompt, setPrompt] = useState('');
-  const [answer, setAnswer] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [prompt, setPrompt] = useState<string>('');
+  const [answer, setAnswer] = useState<string>('');
+  const [error, setError] = useState<string>('');
+  const [loading, setLoading] = useState<boolean>(false);
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const trimmedPrompt = prompt.trim();
     if (!trimmedPrompt || trimmedPrompt.length > 2000 || loading) return;
@@ -127,16 +158,30 @@ export default function AiAssistant() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: trimmedPrompt }),
       });
-      const data = await response.json();
+      const data: unknown = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || 'The assistant could not complete your request.');
+        const message =
+          typeof data === 'object' && data !== null && 'error' in data &&
+          typeof data.error === 'string'
+            ? data.error
+            : 'The assistant could not complete your request.';
+        throw new Error(message);
       }
-      if (typeof data.answer !== 'string') {
+      if (
+        typeof data !== 'object' ||
+        data === null ||
+        !('answer' in data) ||
+        typeof data.answer !== 'string'
+      ) {
         throw new Error('The assistant returned an invalid response.');
       }
       setAnswer(data.answer);
-    } catch (requestError) {
-      setError(requestError.message || 'AI service is temporarily unavailable.');
+    } catch (requestError: unknown) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'AI service is temporarily unavailable.',
+      );
     } finally {
       setLoading(false);
     }
@@ -150,7 +195,9 @@ export default function AiAssistant() {
         <textarea
           id="assistant-prompt"
           value={prompt}
-          onChange={(event) => setPrompt(event.target.value)}
+          onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
+            setPrompt(event.target.value)
+          }
           maxLength={2000}
           rows={5}
           required
@@ -173,14 +220,14 @@ export default function AiAssistant() {
 }
 ```
 
-Render it from `src/App.jsx` with `import AiAssistant from './components/AiAssistant';` and `<AiAssistant />`. React renders the response as text rather than injecting model output as HTML.
+Render it from `app/page.tsx` with `import AiAssistant from '../components/AiAssistant';` and `<AiAssistant />`. If `app/page.tsx` does not already use client-side React state, add `'use client';` at the top of that page. React renders the response as text rather than injecting model output as HTML.
 
 ## Zero-to-One Complete: Production launch checklist
 
 :::tip[Checkpoint]
-- [ ] **Foundation:** Vite production build succeeds and the main UI works on mobile and desktop.
+- [ ] **Foundation:** The Next.js production build succeeds and the main UI works on mobile and desktop.
 - [ ] **Identity and data:** Auth flows are tested; RLS blocks cross-user access; backups and data retention are understood.
-- [ ] **Domain and hosting:** Production domain, HTTPS, SPA refreshes, and API routes all work.
+- [ ] **Domain and hosting:** Production domain, HTTPS, nested App Router refreshes, and route handlers all work.
 - [ ] **Email:** Sender domain is verified; sign-up and recovery messages are tested; bounce and abuse paths are considered.
 - [ ] **AI:** Provider key is server-only; input/output limits, rate limits, and privacy messaging are in place.
 - [ ] **Operations:** Secrets are stored in the deployment platform, errors are observable, and provider limits/cost alerts are reviewed.
