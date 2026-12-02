@@ -13,6 +13,7 @@ For `mywebapp`, let a managed identity service handle passwords and sessions, an
 ## The request path
 
 ```mermaid
+%%{init: {"themeVariables": {"actorBkg": "#dbeafe", "actorBorder": "#2563eb", "actorTextColor": "#172554", "actorLineColor": "#64748b", "signalColor": "#0f766e"}}}%%
 sequenceDiagram
     participant U as User and Next.js Client Component
     participant A as Supabase Auth

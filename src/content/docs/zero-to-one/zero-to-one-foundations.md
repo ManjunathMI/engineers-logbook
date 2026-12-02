@@ -24,14 +24,42 @@ The goal is not to make every dependency free forever. Free tiers change, carry 
 | AI inference | Google Gemini API (Free Tier) | A server-side route handler can call Gemini without exposing its key | Quotas, model availability, and data policies vary |
 
 ```mermaid
-flowchart LR
-    Browser[Browser: Next.js + React UI] -->|HTTPS| Vercel[Vercel: Next.js App Router and route handlers]
-    Browser -->|DNS lookup| Hostinger[Hostinger: domain DNS and branded mailbox]
-    Hostinger -. resolves hostname to .-> Vercel
-    Vercel -->|Auth and RLS-protected queries| Supabase[Supabase Auth and PostgreSQL]
-    Vercel -->|Server-side API key| Email[Resend email API]
-    Vercel -->|Server-side API key| AI[Google Gemini API (Free Tier)]
-    User[Builder] -->|Git push| Vercel
+flowchart TB
+    Builder[Builder] git@-->|Git push| Vercel
+    Browser[Browser<br/>Next.js + React UI] https@-->|HTTPS| Vercel[Vercel<br/>Next.js App Router and route handlers]
+    Browser dns@-->|DNS lookup| Hostinger[Hostinger<br/>Domain DNS and branded mailbox]
+    Hostinger -.->|Resolves hostname| Browser
+    Vercel auth@-->|Auth and RLS-protected queries| Supabase[Supabase Auth<br/>and PostgreSQL]
+    Vercel email@-->|Server-side API key| Email[Resend<br/>Email API]
+    Vercel ai@-->|Server-side API key| AI["Google Gemini API<br/>(Free Tier)"]
+
+    https@{ animate: true, animation: slow }
+    auth@{ animate: true, animation: slow }
+    email@{ animate: true, animation: slow }
+    ai@{ animate: true, animation: slow }
+
+    classDef client fill:#dbeafe,stroke:#2563eb,color:#172554,stroke-width:2px
+    classDef hosting fill:#ede9fe,stroke:#7c3aed,color:#2e1065,stroke-width:2px
+    classDef dns fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef data fill:#d1fae5,stroke:#059669,color:#064e3b,stroke-width:2px
+    classDef email fill:#ffe4e6,stroke:#e11d48,color:#881337,stroke-width:2px
+    classDef ai fill:#cffafe,stroke:#0891b2,color:#164e63,stroke-width:2px
+    classDef builder fill:#e2e8f0,stroke:#64748b,color:#1e293b,stroke-width:2px
+
+    class Browser client
+    class Vercel hosting
+    class Hostinger dns
+    class Supabase data
+    class Email email
+    class AI ai
+    class Builder builder
+
+    linkStyle 0 stroke:#64748b,stroke-width:2px
+    linkStyle 1 stroke:#2563eb,stroke-width:2px
+    linkStyle 2,3 stroke:#d97706,stroke-width:2px
+    linkStyle 4 stroke:#059669,stroke-width:2px
+    linkStyle 5 stroke:#e11d48,stroke-width:2px
+    linkStyle 6 stroke:#0891b2,stroke-width:2px
 ```
 
 ## Step 1: Prepare a reliable local environment
