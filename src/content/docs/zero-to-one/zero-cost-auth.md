@@ -4,56 +4,44 @@ description: "Why you should never hand-roll authentication, and how to wire Sup
 nav_order: 2
 ---
 
-*By **Manjunath Islampure** • Engineer by Trade • Leader by Choice*
+*By **Manjunath Islampure** • Engineer by Trade • Leader by Choice • AI Learner by Curiosity*
 
-Early in my career, building a user login screen meant writing custom password-salting functions, managing session cookies manually, and praying nobody found a SQL injection loophole at 2 AM. Today, writing your own authentication for a new web app is like forging your own nails before building a bookshelf—it is a waste of energy and a massive security risk.
+The 2 AM incident I want every builder to avoid begins innocently: a home-grown login flow, a query assembled from client input, and a user discovering another user's records. Authentication bugs are not just a forgotten password screen; they are identity, session, and data-authorization failures that can compound under production traffic.
 
-For **`mywebapp`**, we want real user accounts and a real relational database without paying monthly server bills. **Supabase** gives us an enterprise-grade PostgreSQL database with built-in authentication for **$0/month**. Let’s wire it up cleanly.
+For `mywebapp`, let a managed identity service handle passwords and sessions, and make PostgreSQL enforce ownership even when a caller bypasses the UI. The core rule is simple: the browser can request a row, but the database decides whether that user is allowed to see or change it.
 
-## 💡 Why This Matters in Production
-
-- **Security Out of the Box:** Password hashing, JWT token refreshes, and email verification are handled by battle-tested infrastructure.
-- **Row-Level Security (RLS):** Even though your frontend talks directly to Supabase, PostgreSQL policies ensure User A can never read or overwrite User B's rows.
-- **Zero Backend Boilerplate:** You don't need to build an Express or Java Spring server just to save user form entries.
-
-## 🏗 Authentication & Data Flow
+## The request path
 
 ```mermaid
 sequenceDiagram
-    participant U as User (mywebapp)
-    participant S as Supabase Auth
-    participant DB as Postgres (RLS Enabled)
-    U->>S: Sign Up / Log In (Email + Password)
-    S-->>U: Returns Session JWT
-    U->>DB: Fetch My Records (Bearer JWT)
-    DB->>DB: Check auth.uid() == user_id
-    DB-->>U: Return Authorized Data Only
+    participant U as User and React app
+    participant A as Supabase Auth
+    participant D as PostgreSQL with RLS
+    U->>A: Sign up or sign in with email and password
+    A-->>U: Session containing the user's identity
+    U->>D: Query records using the session
+    D->>D: Evaluate auth.uid() against user_id
+    D-->>U: Return only rows the user is allowed to access
 ```
 
-## 🛠 Step 1: Spin Up Your Free Supabase Project
+## Step 1: Create a Supabase project
 
-1. Go to **supabase.com**, sign in with GitHub, and click **New Project**.
-2. Name it `mywebapp`, generate a strong database password, and pick the region closest to your users (for example, Mumbai `ap-south-1`).
-3. Once provisioned, go to **Project Settings → API** and copy two strings:
-   - **Project URL**
-   - **anon / public key**
+Create a project named `mywebapp`, choose a nearby region, and keep the database password in a password manager. From **Project Settings → API**, copy the project URL and the **publishable/anon key**. A browser app may use that public key; PostgreSQL Row-Level Security (RLS) is what protects the data. Never put a database password or service-role key in the browser.
 
-## 🔌 Step 2: Clean Client Setup in `mywebapp`
-
-Create a `.env.local` file in your project root so your keys never get committed to GitHub:
-
-```env
-VITE_SUPABASE_URL=https://supabase.co
-VITE_SUPABASE_ANON_KEY=your-public-anon-key
-```
-
-Install the Supabase SDK in your terminal:
+Install the client:
 
 ```bash
 npm install @supabase/supabase-js
 ```
 
-Create a single, clean helper file at `src/lib/supabaseClient.js`:
+Add a local `.env.local` file (and exclude it from Git):
+
+```dotenv
+VITE_SUPABASE_URL=https://your-project-id.supabase.co
+VITE_SUPABASE_ANON_KEY=your-supabase-publishable-or-anon-key
+```
+
+Create `src/lib/supabaseClient.js`:
 
 ```javascript
 import { createClient } from '@supabase/supabase-js';
@@ -61,34 +49,242 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error('Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local');
+}
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 ```
 
-## ⚡ Step 3: Drop-In Auth Functions
+Vite exposes variables prefixed with `VITE_` in the browser bundle. These values are public configuration, not secrets. Keep privileged keys server-side.
 
-Keep your authentication logic isolated from your UI buttons. Create `src/lib/auth.js`:
+## Step 2: Create the table and enforce ownership
 
-```javascript
-import { supabase } from './supabaseClient';
+In the Supabase SQL Editor, run this complete setup. RLS is enabled, and every policy checks that the authenticated identity matches the row's `user_id`:
 
-export async function signUpUser(email, password) {
-  const { data, error } = await supabase.auth.signUp({ email, password });
-  if (error) throw error;
-  return data;
-}
+```sql
+create table public.notes (
+  id bigint generated by default as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade default auth.uid(),
+  content text not null check (char_length(content) between 1 and 5000),
+  created_at timestamptz not null default now()
+);
 
-export async function signInUser(email, password) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw error;
-  return data;
-}
+alter table public.notes enable row level security;
 
-export async function signOutUser() {
-  const { error } = await supabase.auth.signOut();
-  if (error) throw error;
+create policy "Users can read their own notes"
+  on public.notes for select
+  to authenticated
+  using (auth.uid() = user_id);
+
+create policy "Users can create their own notes"
+  on public.notes for insert
+  to authenticated
+  with check (auth.uid() = user_id);
+
+create policy "Users can update their own notes"
+  on public.notes for update
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create policy "Users can delete their own notes"
+  on public.notes for delete
+  to authenticated
+  using (auth.uid() = user_id);
+```
+
+The insert policy verifies the ownership value, and the column default supplies the current identity if the client omits it. The React example below also sends `user_id` explicitly. RLS remains the security boundary; client-side filters alone are not authorization.
+
+## Step 3: Run the complete auth and CRUD example
+
+Replace `src/App.jsx` with the following. It supports sign-up, sign-in, session changes, listing notes, adding, updating, deleting, and signing out. Supabase may require email confirmation; in that case, the user will not have an active session until they follow the confirmation link.
+
+```jsx
+import { useEffect, useState } from 'react';
+import { supabase } from './lib/supabaseClient';
+
+export default function App() {
+  const [session, setSession] = useState(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [noteText, setNoteText] = useState('');
+  const [notes, setNotes] = useState([]);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadSession() {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) {
+        setMessage(error.message);
+        return;
+      }
+      if (active) setSession(data.session);
+    }
+
+    loadSession();
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (active) setSession(nextSession);
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!session) {
+      setNotes([]);
+      return;
+    }
+    loadNotes();
+  }, [session]);
+
+  async function loadNotes() {
+    const { data, error } = await supabase
+      .from('notes')
+      .select('id, content, created_at')
+      .eq('user_id', session.user.id)
+      .order('created_at', { ascending: false });
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+    setNotes(data);
+  }
+
+  async function handleAuth(event, action) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage('');
+    try {
+      const result = action === 'signup'
+        ? await supabase.auth.signUp({ email, password })
+        : await supabase.auth.signInWithPassword({ email, password });
+      if (result.error) throw result.error;
+      if (action === 'signup' && !result.data.session) {
+        setMessage('Check your email to confirm your account, then sign in.');
+      }
+    } catch (error) {
+      setMessage(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function addNote(event) {
+    event.preventDefault();
+    const content = noteText.trim();
+    if (!content || !session) return;
+
+    setBusy(true);
+    setMessage('');
+    const { error } = await supabase.from('notes').insert({
+      user_id: session.user.id,
+      content,
+    });
+    if (error) {
+      setMessage(error.message);
+    } else {
+      setNoteText('');
+      await loadNotes();
+    }
+    setBusy(false);
+  }
+
+  async function updateNote(note) {
+    const content = window.prompt('Edit your note', note.content);
+    if (content === null) return;
+    const trimmedContent = content.trim();
+    if (!trimmedContent) {
+      setMessage('A note cannot be empty.');
+      return;
+    }
+
+    const { error } = await supabase
+      .from('notes')
+      .update({ content: trimmedContent })
+      .eq('id', note.id)
+      .eq('user_id', session.user.id);
+    if (error) setMessage(error.message);
+    else await loadNotes();
+  }
+
+  async function deleteNote(noteId) {
+    const { error } = await supabase
+      .from('notes')
+      .delete()
+      .eq('id', noteId)
+      .eq('user_id', session.user.id);
+    if (error) setMessage(error.message);
+    else await loadNotes();
+  }
+
+  async function signOut() {
+    const { error } = await supabase.auth.signOut();
+    if (error) setMessage(error.message);
+  }
+
+  if (!session) {
+    return (
+      <main>
+        <h1>mywebapp</h1>
+        <p>Sign in to manage your private notes.</p>
+        <form onSubmit={(event) => handleAuth(event, 'signin')}>
+          <label htmlFor="email">Email</label>
+          <input id="email" type="email" autoComplete="email" value={email}
+            onChange={(event) => setEmail(event.target.value)} required />
+          <label htmlFor="password">Password</label>
+          <input id="password" type="password" autoComplete="current-password"
+            value={password} onChange={(event) => setPassword(event.target.value)}
+            minLength={8} required />
+          <button type="submit" disabled={busy}>Sign in</button>
+          <button type="button" disabled={busy}
+            onClick={(event) => handleAuth(event, 'signup')}>Create account</button>
+        </form>
+        {message && <p role="status">{message}</p>}
+      </main>
+    );
+  }
+
+  return (
+    <main>
+      <h1>Your notes</h1>
+      <p>Signed in as {session.user.email}</p>
+      <button type="button" onClick={signOut}>Sign out</button>
+      <form onSubmit={addNote}>
+        <label htmlFor="note">New note</label>
+        <textarea id="note" value={noteText}
+          onChange={(event) => setNoteText(event.target.value)}
+          maxLength={5000} required />
+        <button type="submit" disabled={busy}>Add note</button>
+      </form>
+      <ul>
+        {notes.map((note) => (
+          <li key={note.id}>
+            <p>{note.content}</p>
+            <button type="button" onClick={() => updateNote(note)}>Edit</button>
+            <button type="button" onClick={() => deleteNote(note.id)}>Delete</button>
+          </li>
+        ))}
+      </ul>
+      {message && <p role="status">{message}</p>}
+    </main>
+  );
 }
 ```
 
-## 🛑 The One Caveat to Remember
+The two owner filters in each query make intent explicit, while RLS protects the table even if someone changes the browser request. For a production UI, replace `window.prompt` with an accessible edit form and disable controls during each mutation.
 
-On Supabase’s free tier, if your app receives **zero database traffic for 7 consecutive days**, Supabase pauses the project to save resources. You can unpause it with one click in their dashboard, or set up a lightweight weekly ping while you are actively testing.
+:::tip[Checkpoint]
+- [ ] Supabase URL and public key are configured locally and `.env.local` is not committed.
+- [ ] The `notes` table has RLS enabled and all four ownership policies are present.
+- [ ] A user can create, read, update, and delete their own notes.
+- [ ] A second account cannot read or modify the first account's rows.
+:::
+
+Next: [Part 3 — Connect a Custom Domain to Vercel](/engineers-logbook/zero-to-one/custom-domain/).

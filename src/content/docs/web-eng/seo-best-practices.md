@@ -3,7 +3,7 @@ title: "Technical SEO Best Practices: Designing Sites that Search Bots Love"
 description: "A practical engineering reference guide by Manjunath Islampure outlining core configurations, meta tags, and indexing rules for high-performance documentation sites."
 ---
 
-*By **Manjunath Islampure** • Software Delivery Head & AI Explorer*
+*By **Manjunath Islampure** • Engineer by Trade • Leader by Choice • AI Learner by Curiosity*
 
 You can write the most brilliant technical guide in the world, but if search engine crawlers get lost trying to read your website's directory structure, nobody will ever find it. Technical SEO isn’t a marketing gimmick—it’s just good systems engineering applied to web discovery.
 

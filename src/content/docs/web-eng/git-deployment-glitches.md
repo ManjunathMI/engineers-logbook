@@ -3,7 +3,7 @@ title: "Git & Deployment Glitches: Real-World Fixes for Static Sites"
 description: "A troubleshooting playbook by Manjunath Islampure documenting workarounds for common Git cache bugs, branch desyncs, and GitHub Actions build errors."
 ---
 
-*By **Manjunath Islampure** • Software Delivery Head & AI Explorer*
+*By **Manjunath Islampure** • Engineer by Trade • Leader by Choice • AI Learner by Curiosity*
 
 Automating your documentation pipeline with GitHub Actions is incredibly satisfying—until a build thread drops, a permission key breaks, or a deployment desynchronizes mid-push. 
 

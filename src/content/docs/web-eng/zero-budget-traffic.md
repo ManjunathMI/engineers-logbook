@@ -3,7 +3,7 @@ title: "The Zero-Budget SEO Blueprint: How I Get My Blog Found on Google"
 description: "A developer-to-developer guide by Manjunath Islampure on pulling organic web traffic, ranking on Google, and establishing an online presence without spending a penny on ads."
 ---
 
-*By **Manjunath Islampure** • Software Delivery Head & AI Explorer*
+*By **Manjunath Islampure** • Engineer by Trade • Leader by Choice • AI Learner by Curiosity*
 
 Let’s be honest. Nobody starts a technical blog because they want to spend thousands of dollars on Google Ads or marketing campaigns. We do it to share solutions to weird, frustrating bugs we finally managed to solve after banging our heads against the keyboard for six hours. 
 

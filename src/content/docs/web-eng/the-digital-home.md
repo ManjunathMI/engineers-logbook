@@ -3,7 +3,7 @@ title: "The Digital Home: Why Technical Professionals Need a Personal Website"
 description: "A deep-dive perspective by Manjunath Islampure on why developers must move past social feeds to build, own, and control their professional online presence."
 ---
 
-*By **Manjunath Islampure** • Software Delivery Head & Engineering Mentor*
+*By **Manjunath Islampure** • Engineer by Trade • Leader by Choice • AI Learner by Curiosity*
 
 If you are an active engineer or tech leader, you have likely been told to "build your personal brand" online. Usually, that advice stops at standard recommendations: write long-form LinkedIn posts, comment on trending industry updates, or engage with top tech voices. 
 

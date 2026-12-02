@@ -4,52 +4,78 @@ description: "An honest look at 'free domain' offers on Hostinger, registrar tra
 nav_order: 2
 ---
 
-*By **Manjunath Islampure** • Engineer by Trade • Leader by Choice*
+*By **Manjunath Islampure** • Engineer by Trade • Leader by Choice • AI Learner by Curiosity*
 
-There is a distinct psychological shift the day your project moves off `localhost:5173` onto a real `.com` or `.in` URL. Suddenly, it isn't a weekend experiment anymore—it is a live product you can send to friends, users, or hiring managers.
+The domain purchase that looks cheapest on checkout day can become the most expensive surprise in Year 2. Introductory pricing, bundled hosting you never use, and auto-renewal terms are easy to miss when you are eager to launch. A domain is an asset you renew and manage—not just a line of DNS configuration.
 
-When you start shopping for domains, you will see big banners promising *"Free Domain Included!"* on platforms like **Hostinger**. Having navigated domain renewals and DNS migrations for years, let me share what those offers actually mean in the real world—and how to wire your domain to **Vercel** in ten minutes without breaking SSL.
+Once `mywebapp` works locally and its data is protected, deployment should be boring and reversible. We will deploy from Git, connect the registrar's DNS to Vercel, and account for the client-side routing issue that otherwise turns a refreshed nested URL into a 404.
 
-## 📊 Registrar & "Free Domain" Trade-Off Matrix
+## Choose the domain with renewal in mind
 
-Before clicking checkout, understand what you are paying for today versus next year:
+| Option | First-year cost | Renewal reality | Trade-off |
+| --- | --- | --- | --- |
+| Hostinger bundle | May be included with an eligible plan | Standard renewal applies after the offer | Only useful if you actually need the bundled hosting or mailbox |
+| Standalone registrar domain | Promotional prices vary | Check the renewal price before checkout | Simple path if you already use the DNS dashboard |
+| Cloudflare Registrar | At-cost pricing where supported | Pricing and supported TLDs vary | Strong DNS, but not every TLD or bundled service is available |
+| `*.vercel.app` subdomain | No separate domain purchase | Subject to Vercel account and plan terms | Fine for preview; less brand ownership |
 
-| Option | Upfront Cost | Renewal Reality | The Honest Trade-Off |
-| :--- | :--- | :--- | :--- |
-| **Hostinger (Web/Email Plan Bundle)** | Domain is free for Year 1 | Standard annual renewal applies in Year 2+ | Worth it **only** if you also want their bundled email inbox; otherwise you are buying hosting you don't need |
-| **Hostinger Standalone Domain** | Low Year-1 promo (~₹99–₹799 / $1–$9) | Renews at standard ICANN + registrar rate | Great DNS dashboard; check the 2-year vs. 1-year toggle at checkout |
-| **Cloudflare Registrar** | At-cost wholesale rate | Zero markup on renewals forever | Cheapest long-term hold, though there is no bundled email hosting |
-| **Free Subdomains (`.vercel.app`)** | ₹0 / $0 forever | Free forever | Zero domain ownership; harder to build brand trust or configure custom email |
+Compare the current renewal price, transfer policy, and DNS controls before buying. The registrar and web host do not have to be the same company.
 
-> **Logbook Rule of Thumb:** Buy a standalone 1-year domain on Hostinger (or Cloudflare) so you own the asset outright, and let Vercel handle the heavy lifting of global edge hosting for free.
-
-## 🏗 DNS & Edge Routing Flow
+## DNS and deployment flow
 
 ```mermaid
 flowchart LR
-    Visitor([User: mywebapp.com]) --> Hostinger[Hostinger DNS Zone]
-    Hostinger -->|A Record: 76.76.21.21| Root[Apex Domain @]
-    Hostinger -->|CNAME: ://vercel-dns.com| WWW[www Subdomain]
-    Root --> Vercel[Vercel Global Edge + Free SSL]
+    Visitor[Visitor: mywebapp.com] --> DNS[Registrar DNS zone]
+    DNS -->|A: 76.76.21.21| Apex[Apex domain]
+    DNS -->|CNAME: cname.vercel-dns.com| WWW[www subdomain]
+    Apex --> Vercel[Vercel edge and managed TLS]
     WWW --> Vercel
+    Vercel --> App[React SPA and API routes]
 ```
 
-## 🛠 Step 1: Deploy `mywebapp` to Vercel
+## Step 1: Deploy the app
 
-1. Push your `mywebapp` folder to a **GitHub repository**.
-2. Log into **vercel.com** with GitHub, click **Add New → Project**, and select `mywebapp`.
-3. Expand **Environment Variables** and paste `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-4. Hit **Deploy**. Every future `git push` to `main` will now automatically rebuild and deploy your live site.
+1. Push the `mywebapp` project to a Git provider.
+2. In Vercel, import the repository and confirm the Vite build settings (`npm run build`, output directory `dist`).
+3. Add the Supabase public configuration as deployment environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+4. Deploy and verify the generated `*.vercel.app` URL before changing DNS.
 
-## 🌐 Step 2: Point Hostinger DNS to Vercel
+Vercel builds do not read your local `.env.local`; configure variables separately for the Preview and Production environments as needed. Never put service-role, email, or AI provider secrets in `VITE_` variables.
 
-1. Inside your Vercel project, open **Settings → Domains**, type your domain (`mywebapp.com`), and click **Add**.
-2. Log into your **Hostinger hPanel → Domains → DNS / Nameservers**.
-3. Delete any default placeholder `A` or `CNAME` records for `@` and `www`, then add these exact two rows:
+## Step 2: Point your domain to Vercel
 
-| Type | Name / Host | Points To / Value | TTL |
-| :--- | :--- | :--- | :--- |
-| **A** | `@` | `76.76.21.21` | `14400` (or Auto) |
-| **CNAME** | `www` | `://vercel-dns.com` | `14400` (or Auto) |
+Add your domain in **Vercel → Project → Settings → Domains**. Vercel displays the records it expects; use those values if they differ from the examples below. In the registrar's DNS editor, remove conflicting parking records and add:
 
-4. Jump back to Vercel and click **Refresh**. Within 10–15 minutes, DNS propagates and Vercel issues a free **Let's Encrypt SSL certificate** automatically.
+| Type | Host | Value | TTL |
+| --- | --- | --- | --- |
+| A | `@` | `76.76.21.21` | Auto |
+| CNAME | `www` | `cname.vercel-dns.com` | Auto |
+
+DNS changes can take time to propagate. Confirm the domain is verified in Vercel and that its certificate is active before sharing the URL. If your registrar or Vercel dashboard shows different values, follow the dashboard's domain-specific instructions.
+
+## Step 3: Keep client-side routes working on refresh
+
+Vite builds a single-page app. A route such as `/settings` works after React loads, but a direct browser request to that path needs to return the app entry point. Add this `vercel.json` at the repository root:
+
+```json
+{
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
+```
+
+The rewrite serves the SPA shell for client-side paths. Keep API routes under `/api/` and verify both a direct navigation to a frontend route and a request to each function after deployment.
+
+:::tip[Checkpoint]
+- [ ] The Vercel deployment works on its generated URL before DNS is changed.
+- [ ] The apex and `www` DNS records match the values shown in your Vercel domain settings.
+- [ ] The custom domain is verified and HTTPS is active.
+- [ ] A nested client-side route still loads after a hard refresh.
+- [ ] Domain renewal cost and auto-renewal settings are recorded.
+:::
+
+Next: [Part 4 — Set Up a Branded Mailbox and App Emails](/engineers-logbook/zero-to-one/custom-mailbox/).
