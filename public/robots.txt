@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://manjunathmi.github.io/engineers-logbook/sitemap-index.xml

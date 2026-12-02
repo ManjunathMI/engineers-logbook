@@ -1,5 +1,5 @@
 ---
-title: "Manjunath Islampure | The Engineer's Logbook"
+title: "Manjunath Islampure"
 description: "Production-grade engineering playbooks, environment configurations, and local AI infrastructure guides curated by Manjunath Islampure."
 template: splash
 hero:
@@ -18,107 +18,118 @@ hero:
 ---
 
 import { Card, CardGrid } from '@astrojs/starlight/components';
+import LatestPlaybookMotion from '../../components/LatestPlaybookMotion.astro';
 
-## Active Tech Verticals
+## Latest Playbooks
 
 <CardGrid>
-  <Card title="Local AI Infrastructure" icon="setting">
-    Bypassing commercial cloud rate limits using Apple MLX architectures, custom **oMLX servers**, and VS Code integration via Continue.
-    
-    [Open Integration Guide →](/engineers-logbook/local-ai/omlx-setup/)
-  </Card>
-  <Card title="Deep Reasoning Models" icon="open-book">
-    Compiling hidden Chain-of-Thought (CoT) structures natively using **DeepSeek-R1 14B** and Qwen parameter suites.
-    
-    [Open Scaling Playbook →](/engineers-logbook/local-ai/deepseek-guide/)
-  </Card>
-  <Card title="Hardware Optimization" icon="sun">
-    A comprehensive evaluation of Apple Silicon Unified Memory setups, dynamic VRAM thresholds, and model parameter quantization selection.
-    
-    [Open Hardware Matrix →](/engineers-logbook/local-ai/finetune-omlx/)
-  </Card>
-  <Card title="Web Engineering & SEO" icon="rocket">
-    Moving past corporate social feeds to build an independent digital home. Step-by-step blueprints for zero-budget organic traffic and resolving complex pipeline bugs.
-    
-    [Open Web Playbooks →](/engineers-logbook/web-eng/the-digital-home/)
-  </Card>
   <Card title="Zero-to-One: Build the Foundation" icon="seti:react">
     Start `mywebapp` with a working Vite + React baseline, a practical architecture, and a free-tier toolchain.
-    
+
     [Open Part 1 →](/engineers-logbook/zero-to-one/zero-to-one-foundations/)
   </Card>
   <Card title="Zero-to-One: Auth & Postgres" icon="open-book">
     Add Supabase sign-up, login, session handling, and PostgreSQL data protected by Row-Level Security.
-    
+
     [Open Part 2 →](/engineers-logbook/zero-to-one/zero-cost-auth/)
   </Card>
   <Card title="Zero-to-One: Custom Domain" icon="rocket">
     Deploy `mywebapp` to Vercel, connect a custom domain, and keep client-side routes working on refresh.
-    
+
     [Open Part 3 →](/engineers-logbook/zero-to-one/custom-domain/)
   </Card>
   <Card title="Zero-to-One: Branded Email" icon="open-book">
     Set up a support mailbox and send transactional welcome emails without exposing provider credentials.
-    
+
     [Open Part 4 →](/engineers-logbook/zero-to-one/custom-mailbox/)
   </Card>
   <Card title="Zero-to-One: AI Capabilities" icon="rocket">
     Add a server-side AI assistant while keeping model API keys out of browser code.
-    
+
     [Open Part 5 →](/engineers-logbook/zero-to-one/free-ai-capabilities/)
+  </Card>
+
+
+  <Card title="Local AI Infrastructure" icon="setting">
+    Bypassing commercial cloud rate limits using Apple MLX architectures, custom **oMLX servers**, and VS Code integration via Continue.
+
+    [Open Integration Guide →](/engineers-logbook/local-ai/omlx-setup/)
+  </Card>
+  <Card title="Deep Reasoning Models" icon="open-book">
+    Compiling hidden Chain-of-Thought (CoT) structures natively using **DeepSeek-R1 14B** and Qwen parameter suites.
+
+    [Open Scaling Playbook →](/engineers-logbook/local-ai/deepseek-guide/)
+  </Card>
+  <Card title="Hardware Optimization" icon="sun">
+    A comprehensive evaluation of Apple Silicon Unified Memory setups, dynamic VRAM thresholds, and model parameter quantization selection.
+
+    [Open Hardware Matrix →](/engineers-logbook/local-ai/finetune-omlx/)
+  </Card>
+  <Card title="Web Engineering & SEO" icon="rocket">
+    Moving past corporate social feeds to build an independent digital home. Step-by-step blueprints for zero-budget organic traffic and resolving complex pipeline bugs.
+
+    [Open Web Playbooks →](/engineers-logbook/web-eng/the-digital-home/)
   </Card>
 </CardGrid>
 
 <style>{`
   /* ========================================================= */
-  /* 0. ACTIVE TECH VERTICALS CARD MOTION                      */
+  /* 0. LATEST PLAYBOOK GRID AND CARD MOTION                   */
   /* ========================================================= */
-  .sl-card-grid > li {
-    animation: vertical-card-enter 550ms cubic-bezier(0.2, 0.75, 0.3, 1) both;
+  .card-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 
-  .sl-card-grid > li:nth-child(2) { animation-delay: 60ms; }
-  .sl-card-grid > li:nth-child(3) { animation-delay: 120ms; }
-  .sl-card-grid > li:nth-child(4) { animation-delay: 180ms; }
-  .sl-card-grid > li:nth-child(5) { animation-delay: 240ms; }
-  .sl-card-grid > li:nth-child(6) { animation-delay: 300ms; }
-  .sl-card-grid > li:nth-child(7) { animation-delay: 360ms; }
-  .sl-card-grid > li:nth-child(8) { animation-delay: 420ms; }
-  .sl-card-grid > li:nth-child(9) { animation-delay: 480ms; }
-
-  .sl-card-grid .sl-card {
-    transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
-  }
-
-  .sl-card-grid .sl-card:hover,
-  .sl-card-grid .sl-card:focus-within {
-    transform: translateY(-5px);
-    border-color: var(--sl-color-accent);
-    box-shadow: 0 12px 28px rgba(58, 134, 255, 0.16);
-  }
-
-  @keyframes vertical-card-enter {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
+  @media (min-width: 50rem) {
+    .card-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     }
-    to {
-      opacity: 1;
-      transform: translateY(0);
+  }
+
+  @media (min-width: 72rem) {
+    .card-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     }
+  }
+
+  .card-grid > .card {
+    transform-origin: center;
+    transition:
+      opacity 500ms ease,
+      transform 500ms cubic-bezier(0.2, 0.75, 0.3, 1),
+      border-color 220ms ease,
+      box-shadow 220ms ease,
+      background-color 220ms ease;
+  }
+
+  .card-grid.has-scroll-reveal > .card:not(.is-visible) {
+    opacity: 0;
+    transform: translateY(36px) scale(0.96);
+  }
+
+  .card-grid > .card:hover,
+  .card-grid > .card:focus-within {
+    transform: translateY(-6px) scale(1.015);
+    border-color: var(--sl-card-border);
+    background-color: var(--sl-card-bg);
+    box-shadow:
+      0 14px 28px rgba(0, 0, 0, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.18);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .sl-card-grid > li {
-      animation: none;
-    }
-
-    .sl-card-grid .sl-card {
+    .card-grid > .card {
       transition: none;
     }
 
-    .sl-card-grid .sl-card:hover,
-    .sl-card-grid .sl-card:focus-within {
+    .card-grid.has-scroll-reveal > .card:not(.is-visible) {
+      opacity: 1;
+      transform: none;
+    }
+
+    .card-grid > .card:hover,
+    .card-grid > .card:focus-within {
       transform: none;
     }
   }
@@ -206,3 +217,5 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
     filter: drop-shadow(0 2px 6px rgba(58, 134, 255, 0.12)) !important;
   }
 `}</style>
+
+<LatestPlaybookMotion />

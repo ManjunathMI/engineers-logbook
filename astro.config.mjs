@@ -43,6 +43,7 @@ export default defineConfig({
       ],
       components: {
         Footer: './src/components/Footer.astro',
+        SocialIcons: './src/components/SocialIcons.astro',
       },
       social: [
         { label: 'GitHub', icon: 'github', href: 'https://github.com/ManjunathMI/' },
